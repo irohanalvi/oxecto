@@ -173,6 +173,8 @@
       const value = form.querySelector('#' + id).value.trim();
       return value ? label + ': ' + value : '';
     }).filter(Boolean);
+    const question = form.querySelector('#service-question')?.value.trim();
+    if (question) fields.push('For our call: ' + question);
     const sector = document.querySelector('[data-sector-name]');
     if (sector) fields.unshift('Industry: ' + sector.dataset.sectorName);
     const selected = chosenTopics();
@@ -373,7 +375,7 @@
     '.cards > article', '.section:not(.start-here) .pair > div',
     '.editorial-section .section-intro', '.industry-group h2',
     '.industry-grid > a', '.industry-list > a', '.steps article', '.closing > .container',
-    '.offer-steps li', '.offer-next', '.offer-cards', '.sector-plan', '.roadmap li', '.examples [aria-live]', '.faq-list details', '.path-picker'
+    '.work-inclusions article', '.work-line li', '.work-table', '.offer-next', '.offer-cards', '.sector-plan', '.roadmap li', '.examples [aria-live]', '.faq-list details', '.path-picker'
   ];
   for (const element of document.querySelectorAll(targets.join(','))) {
     if (element.matches('.pair > div') && element.querySelector('.maths, .roadmap, .faq-list')) {
@@ -381,7 +383,7 @@
       continue;
     }
     const siblings = element.parentElement;
-    if (siblings.matches('.steps,.cards,.industry-grid,.industry-list,.pair,.faq-list,.roadmap,.offer-steps')) {
+    if (siblings.matches('.steps,.cards,.industry-grid,.industry-list,.pair,.faq-list,.roadmap,.work-inclusions,.work-line')) {
       const i = Array.prototype.indexOf.call(siblings.children, element);
       element.style.setProperty('--lag', Math.min(i, 3) * (siblings.matches('.steps') ? 130 : 58) + 'ms');
     }
@@ -469,7 +471,7 @@
   suspend();
 })();
 
-// Services keep every example and link readable in the original HTML.
+// All service links stay available when scripts are disabled.
 (() => {
   const cards = [...document.querySelectorAll('.offer-cards .service-card')];
   const filters = [...document.querySelectorAll('[data-group-filter]')];
@@ -482,17 +484,5 @@
       counter.textContent = cards.filter(card => !card.hidden).length + ' services shown';
     }));
     filters[0].parentElement.hidden = false;
-  }
-  const controls = [...document.querySelectorAll('[data-offer-choice]')];
-  if (controls.length) {
-    function choose(active) {
-      controls.forEach(button => {
-        button.setAttribute('aria-pressed', String(button === active));
-        document.getElementById(button.getAttribute('aria-controls')).hidden = button !== active;
-      });
-    }
-    controls.forEach(button => button.addEventListener('click', () => choose(button)));
-    choose(controls[0]);
-    controls[0].parentElement.hidden = false;
   }
 })();
