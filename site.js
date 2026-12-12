@@ -6,13 +6,19 @@
   const menu = document.querySelector('#menu-toggle');
   const groups = [...nav.querySelectorAll('.disclose')];
   const desktop = window.matchMedia('(min-width: 1000px)');
+  let hoverOpened = null;
+  let closeTimer;
+  let switchTimer;
 
   function disclose(button, open) {
+    if (!open && hoverOpened === button) hoverOpened = null;
     button.setAttribute('aria-expanded', String(open));
     document.getElementById(button.getAttribute('aria-controls')).hidden = !open;
   }
 
   function collapse() {
+    clearTimeout(closeTimer);
+    clearTimeout(switchTimer);
     groups.forEach(button => disclose(button, false));
   }
 
@@ -27,8 +33,44 @@
   menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
   desktop.addEventListener('change', () => setMenu(false));
   groups.forEach(button => {
-    button.addEventListener('click', () => {
-      const open = button.getAttribute('aria-expanded') !== 'true';
+    const group = button.parentElement;
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    function openOnHover() {
+      collapse();
+      disclose(button, true);
+      hoverOpened = button;
+    }
+    function onHover(event) {
+      if (!desktop.matches || event.pointerType !== 'mouse') return;
+      // Keep keyboard users in their current submenu until focus moves.
+      if (nav.querySelector('.submenu:focus-within')) return;
+      if (!panel.hidden) {
+        clearTimeout(closeTimer);
+        return;
+      }
+      // A diagonal path into the wide Services panel can cross the Plans label.
+      clearTimeout(switchTimer);
+      if (nav.querySelector('.disclose[aria-expanded="true"]')) {
+        switchTimer = setTimeout(openOnHover, 150);
+      } else {
+        openOnHover();
+      }
+    }
+    group.querySelector('.nav-link').addEventListener('pointerenter', onHover);
+    button.addEventListener('pointerenter', onHover);
+    panel.addEventListener('pointerenter', () => clearTimeout(closeTimer));
+    group.addEventListener('pointerleave', event => {
+      if (!desktop.matches || event.pointerType !== 'mouse') return;
+      clearTimeout(switchTimer);
+      if (panel.hidden) return;
+      // Allow the pointer to cross the gap while the panel slides into place.
+      closeTimer = setTimeout(() => {
+        if (!panel.contains(document.activeElement)) disclose(button, false);
+      }, 200);
+    });
+    button.addEventListener('click', event => {
+      // A mouse click immediately following hover should still open the menu.
+      const open = panel.hidden || (event.detail > 0 && hoverOpened === button);
       collapse();
       disclose(button, open);
     });
@@ -48,8 +90,9 @@
     if (event.key !== 'Escape') return;
     const openGroup = groups.find(button => button.getAttribute('aria-expanded') === 'true');
     if (openGroup) {
+      const restoreFocus = openGroup.parentElement.contains(document.activeElement);
       collapse();
-      openGroup.focus();
+      if (restoreFocus) openGroup.focus();
     } else if (nav.classList.contains('open')) {
       setMenu(false);
       menu.focus();
