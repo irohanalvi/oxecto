@@ -134,7 +134,7 @@
     if (sector) fields.unshift('Industry: ' + sector.dataset.sectorName);
     const selected = chosenTopics();
     if (selected.length) fields.push('Website topics to review: ' + selected.join(', '));
-    const request = quoting ? 'I’d like a quote following a free assessment. Please separate management, setup and ad spend.' : intro[interest.value];
+    const request = quoting ? 'I’d like a quote following a free assessment. Please separate management, setup and ad spend.' : (intro[interest.value] || 'I’d like a free assessment to discuss ' + interest.selectedOptions[0].textContent + '.');
     if (quoting) fields.unshift('Interest: ' + interest.selectedOptions[0].textContent);
     const paragraphs = ['Hi Oxecto,', request, fields.join('\n'),
       'Could we arrange a 30-minute call to go through the priorities?'];
@@ -330,7 +330,7 @@
     '.cards > article', '.section:not(.start-here) .pair > div',
     '.editorial-section .section-intro', '.industry-group h2',
     '.industry-grid > a', '.industry-list > a', '.steps article', '.closing > .container',
-    '.sector-plan', '.roadmap li', '.examples [aria-live]', '.faq-list details', '.path-picker'
+    '.offer-steps li', '.offer-next', '.offer-cards', '.sector-plan', '.roadmap li', '.examples [aria-live]', '.faq-list details', '.path-picker'
   ];
   for (const element of document.querySelectorAll(targets.join(','))) {
     if (element.matches('.pair > div') && element.querySelector('.maths, .roadmap, .faq-list')) {
@@ -338,7 +338,7 @@
       continue;
     }
     const siblings = element.parentElement;
-    if (siblings.matches('.steps,.cards,.industry-grid,.industry-list,.pair,.faq-list,.roadmap')) {
+    if (siblings.matches('.steps,.cards,.industry-grid,.industry-list,.pair,.faq-list,.roadmap,.offer-steps')) {
       const i = Array.prototype.indexOf.call(siblings.children, element);
       element.style.setProperty('--lag', Math.min(i, 3) * (siblings.matches('.steps') ? 130 : 58) + 'ms');
     }
@@ -424,4 +424,32 @@
     },{threshold:.35}).observe(story);
   }
   suspend();
+})();
+
+// Services keep every example and link readable in the original HTML.
+(() => {
+  const cards = [...document.querySelectorAll('.offer-cards .service-card')];
+  const filters = [...document.querySelectorAll('[data-group-filter]')];
+  if (cards.length && filters.length) {
+    const counter = document.querySelector('#offer-count');
+    filters.forEach(button => button.addEventListener('click', () => {
+      const group = button.dataset.groupFilter;
+      filters.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      cards.forEach(card => card.hidden = group !== 'all' && card.dataset.group !== group);
+      counter.textContent = cards.filter(card => !card.hidden).length + ' services shown';
+    }));
+    filters[0].parentElement.hidden = false;
+  }
+  const controls = [...document.querySelectorAll('[data-offer-choice]')];
+  if (controls.length) {
+    function choose(active) {
+      controls.forEach(button => {
+        button.setAttribute('aria-pressed', String(button === active));
+        document.getElementById(button.getAttribute('aria-controls')).hidden = button !== active;
+      });
+    }
+    controls.forEach(button => button.addEventListener('click', () => choose(button)));
+    choose(controls[0]);
+    controls[0].parentElement.hidden = false;
+  }
 })();
