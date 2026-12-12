@@ -83,6 +83,7 @@
   const status = form.querySelector('#form-status');
   const recipient = draft.href.split('?')[0];
 
+  let quoting = false;
   function updateDraft() {
     const intro = {
       unsure: 'I’d like a free assessment to help me choose a starting point.',
@@ -100,10 +101,12 @@
     }).filter(Boolean);
     const sector = document.querySelector('[data-sector-name]');
     if (sector) fields.unshift('Industry: ' + sector.dataset.sectorName);
-    const paragraphs = ['Hi Oxecto,', intro[interest.value], fields.join('\n'),
+    const request = quoting ? 'I’d like a quote following a free assessment. Please separate management, setup and ad spend.' : intro[interest.value];
+    if (quoting) fields.unshift('Interest: ' + interest.selectedOptions[0].textContent);
+    const paragraphs = ['Hi Oxecto,', request, fields.join('\n'),
       'Could we arrange a 30-minute call to go through the priorities?'];
     const message = paragraphs.filter(Boolean).join('\n\n');
-    const subject = 'Free assessment · ' + interest.selectedOptions[0].textContent;
+    const subject = (quoting ? 'Quote request · ' : 'Free assessment · ') + interest.selectedOptions[0].textContent;
     draft.href = recipient + '?subject=' + encodeURIComponent(subject) +
       '&body=' + encodeURIComponent(message.replaceAll('\n', '\r\n'));
     fallback.value = message;
@@ -136,8 +139,12 @@
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       opener = trigger;
+      quoting = trigger.hasAttribute('data-quote');
+      if (modal) modal.querySelector('.kicker').textContent = quoting ? 'Quote request' : 'Free assessment';
       if (trigger.dataset.brief) form.querySelector('#job').value = trigger.dataset.brief;
-      if (trigger.dataset.assessment !== 'unsure') interest.value = trigger.dataset.assessment;
+      if (trigger.dataset.assessment !== 'unsure' || trigger.closest('.recommend')) {
+        interest.value = trigger.dataset.assessment;
+      }
       updateDraft();
       if (modal) {
         modal.showModal();
@@ -225,4 +232,157 @@
   count.addEventListener('input', calculateUnitCost);
   calculateUnitCost();
   document.querySelector('.unit-fields').hidden = false;
+})();
+
+// Keep the calculation local. The worked example remains legible without JS.
+(() => {
+  const card = document.querySelector('.maths');
+  if (!card) return;
+  const inputs = [...card.querySelectorAll('input')];
+  const reset = card.querySelector('#reset-maths');
+  const result = card.querySelector('#estimate');
+  const note = card.querySelector('#estimate-note');
+  const original = note.textContent;
+  const money = new Intl.NumberFormat('en-AU', {style:'currency',currency:'AUD', minimumFractionDigits:0,maximumFractionDigits:2});
+  function calculate() {
+    let message = '';
+    for (const input of inputs) {
+      const invalid = !input.value || !input.validity.valid;
+      input.setAttribute('aria-invalid', String(invalid));
+      if (invalid && !message) message = input === inputs[0]
+        ? 'Enter a sale between $0 and $999,999,999, in dollars and cents.'
+        : 'Enter a margin and win rate between 0 and 100, with up to two decimal places.';
+    }
+    const [sale, margin, rate] = inputs.map(el => el.valueAsNumber);
+    const value = message ? '—' : money.format(sale * margin * rate / 10000);
+    if (result.value !== value) result.value = value;
+    note.textContent = message || original;
+  }
+  for (const input of inputs) {
+    input.disabled = false;
+    input.setAttribute('aria-describedby', 'estimate-note');
+    input.addEventListener('input', calculate);
+  }
+  reset.hidden = false;
+  reset.addEventListener('click', () => {
+    inputs.forEach(input => input.value = input.defaultValue);
+    calculate();
+  });
+  calculate();
+})();
+
+// Each group enters only once. Content starts visible and stays so on old
+// browsers, on direct fragment visits and when motion is turned off.
+(() => {
+  const preference = matchMedia('(prefers-reduced-motion: reduce)');
+  if (preference.matches || !('IntersectionObserver' in window)) return;
+  const observer = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting, boundingClientRect} of entries) {
+      if (!isIntersecting) continue;
+      observer.unobserve(target);
+      if (boundingClientRect.top < 0 || target.matches(':focus-within, :target, :target *')) continue;
+      target.classList.add('arrive');
+      // Release the animation class, so focus cannot replay an entrance.
+      setTimeout(() => target.classList.remove('arrive'), 1100);
+    }
+  },{rootMargin:'0px 0px -3% 0px'});
+  const targets = [
+    '.section:not(.tier-hero,.start-here) .section-head.centre',
+    '.cards > article', '.section:not(.start-here) .pair > div',
+    '.editorial-section .section-intro', '.industry-group h2',
+    '.industry-grid > a', '.industry-list > a', '.steps article', '.closing > .container',
+    '.roadmap li', '.examples [aria-live]', '.faq-list details', '.path-picker'
+  ];
+  for (const element of document.querySelectorAll(targets.join(','))) {
+    if (element.matches('.pair > div') && element.querySelector('.maths, .roadmap, .faq-list')) {
+      if (element.querySelector('.maths')) observer.observe(element.querySelector('.maths'));
+      continue;
+    }
+    const siblings = element.parentElement;
+    if (siblings.matches('.steps,.cards,.industry-grid,.industry-list,.pair,.faq-list,.roadmap')) {
+      const i = Array.prototype.indexOf.call(siblings.children, element);
+      element.style.setProperty('--lag', Math.min(i, 3) * (siblings.matches('.steps') ? 130 : 58) + 'ms');
+    }
+    observer.observe(element);
+  }
+  preference.addEventListener('change', () => observer.disconnect(), {once:true});
+})();
+
+// A finite tour. A single CSS progress line times the photo and link, so
+// pausing or scrolling away never skips to another example in the background.
+(() => {
+  const story = document.querySelector('.story');
+  if (!story) return;
+  const controls = story.querySelector('.story-controls');
+  const toggle = story.querySelector('.story-toggle');
+  const scenes = [...story.querySelectorAll('[data-scene]')];
+  const images = [...story.querySelectorAll('.story-frame img')];
+  const links = [...story.querySelectorAll('.sample-query')];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let current = 0;
+  let remaining = scenes.length;
+  let visible = true;
+  let overLink = false;
+  let paused = reduced.matches;
+
+  function setPaused(value) {
+    paused = value;
+    story.classList.toggle('stopped', value);
+    toggle.setAttribute('aria-label', value ? 'Play examples' : 'Pause examples');
+  }
+  function show(next) {
+    current = next;
+    scenes.forEach((button, i) => {
+      const inactive = i !== next;
+      button.setAttribute('aria-pressed', String(!inactive));
+      images[i].setAttribute('aria-hidden', String(inactive));
+      links[i].hidden = inactive;
+    });
+  }
+  function suspend() {
+    story.classList.toggle('sleeping', !visible || document.hidden ||
+      Boolean(document.querySelector('dialog[open]')) || overLink);
+  }
+  function respectPreference() {
+    toggle.hidden = reduced.matches;
+    setPaused(reduced.matches);
+  }
+  respectPreference();
+  controls.hidden = false;
+  reduced.addEventListener('change', respectPreference);
+  toggle.addEventListener('click', () => {
+    if (paused) remaining = scenes.length;
+    setPaused(!paused);
+  });
+  scenes.forEach((button, i) => button.addEventListener('click', () => {
+    setPaused(true);
+    show(i);
+  }));
+  story.addEventListener('focusin', event => {
+    if (event.target !== toggle || event.target.matches(':focus-visible')) setPaused(true);
+  });
+  story.addEventListener('animationend', event => {
+    if (event.animationName !== 'line-in' || !scenes[current].contains(event.target) || paused) return;
+    show((current + 1) % scenes.length);
+    if (--remaining === 0) setPaused(true);
+  });
+  const caption = story.querySelector('.story-links');
+  caption.addEventListener('pointerenter', event => {
+    overLink = event.pointerType === 'mouse';
+    suspend();
+  });
+  caption.addEventListener('pointerleave', () => {
+    overLink = false;
+    suspend();
+  });
+  document.addEventListener('visibilitychange', suspend);
+  const dialog = document.querySelector('#assessment-dialog');
+  if (dialog) new MutationObserver(suspend).observe(dialog, {attributes:true, attributeFilter:['open']});
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= .35;
+      suspend();
+    },{threshold:.35}).observe(story);
+  }
+  suspend();
 })();
