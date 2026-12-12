@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Oxecto">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .arc { fill: #faf7ff }
+      .rise { fill: #b590ff }
+    }
+  </style>
+  <path class="arc" fill="#32105a" d="M5.2 47.1A27.5 27.5 0 0 1 40.5 9L31 19.7A14.5 14.5 0 0 0 15.1 38.1Q9.5 43.5 5.2 47.1Z"/>
+  <g class="rise" fill="#7730e6">
+    <path d="M0 58.5Q23.7 39.6 46.5 10.5L38 2H63V27L55.75 19.75Q30 48 0 58.5Z"/>
+    <path d="M14.3 57.2Q22.05 53.75 30 48.47A14.5 14.5 0 0 0 43.5 34.1L55.3 25.7A27.5 27.5 0 0 1 14.3 57.2Z"/>
+  </g>
+</svg>
