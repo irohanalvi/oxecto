@@ -84,6 +84,37 @@
   const recipient = draft.href.split('?')[0];
 
   let quoting = false;
+  // Only topic names chosen on this page can accompany a request.
+  const topics = [...document.querySelectorAll('.check-item input')];
+  const summary = document.querySelector('#review-topics');
+  function chosenTopics() {
+    return topics.filter(box => box.checked).map(box => box.value);
+  }
+  function refreshTopics() {
+    const chosen = chosenTopics();
+    const number = chosen.length;
+    const label = number === 1 ? 'topic' : 'topics';
+    document.querySelector('#chosen-checks').textContent = number ? number + ' ' + label + ' selected' : 'No topics selected';
+    summary.hidden = number === 0;
+    summary.querySelector('p').textContent = 'Website review · ' + chosen.join(', ');
+    updateDraft();
+  }
+  if (summary && topics.length) {
+    topics.forEach(box => {
+      box.hidden = false;
+      box.addEventListener('change', refreshTopics);
+    });
+    document.querySelector('[data-check-guide]').hidden = false;
+    document.querySelector('.review-choice').hidden = false;
+    summary.querySelector('button').addEventListener('click', () => {
+      topics.forEach(box => { box.checked = false; });
+      refreshTopics();
+      form.querySelector('#business').focus();
+    });
+    window.addEventListener('pageshow', refreshTopics);
+    refreshTopics();
+  }
+
   function updateDraft() {
     const intro = {
       unsure: 'I’d like a free assessment to help me choose a starting point.',
@@ -101,6 +132,8 @@
     }).filter(Boolean);
     const sector = document.querySelector('[data-sector-name]');
     if (sector) fields.unshift('Industry: ' + sector.dataset.sectorName);
+    const selected = chosenTopics();
+    if (selected.length) fields.push('Website topics to review: ' + selected.join(', '));
     const request = quoting ? 'I’d like a quote following a free assessment. Please separate management, setup and ad spend.' : intro[interest.value];
     if (quoting) fields.unshift('Interest: ' + interest.selectedOptions[0].textContent);
     const paragraphs = ['Hi Oxecto,', request, fields.join('\n'),
@@ -157,7 +190,13 @@
   });
   if (modal) {
     modal.querySelector('.dialog-close').addEventListener('click', () => modal.close());
-    modal.addEventListener('close', () => opener?.focus({ preventScroll: true }));
+    // The native dialog restores focus before dispatching close. Preserve any
+    // newer keyboard focus, including when someone has already moved on.
+    modal.addEventListener('close', () => {
+      if (!modal.open && document.activeElement === document.body) {
+        opener?.focus({ preventScroll: true });
+      }
+    });
     modal.addEventListener('click', event => {
       if (event.target !== modal) return;
       const {left, right, top, bottom} = modal.getBoundingClientRect();
@@ -291,7 +330,7 @@
     '.cards > article', '.section:not(.start-here) .pair > div',
     '.editorial-section .section-intro', '.industry-group h2',
     '.industry-grid > a', '.industry-list > a', '.steps article', '.closing > .container',
-    '.roadmap li', '.examples [aria-live]', '.faq-list details', '.path-picker'
+    '.sector-plan', '.roadmap li', '.examples [aria-live]', '.faq-list details', '.path-picker'
   ];
   for (const element of document.querySelectorAll(targets.join(','))) {
     if (element.matches('.pair > div') && element.querySelector('.maths, .roadmap, .faq-list')) {
