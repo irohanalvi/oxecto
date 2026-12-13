@@ -129,6 +129,8 @@
   const heading = document.querySelector('#assessment-title');
   const description = document.querySelector('#assessment-description');
   const standardHeading = heading.textContent;
+  const directEmail = form.querySelector('.direct-email');
+  const standardHint = question.placeholder;
   const standardDescription = description.textContent;
   const sector = document.querySelector('[data-sector-name]');
   const topics = [...document.querySelectorAll('.check-item input')];
@@ -171,7 +173,7 @@
     const title = quoting ? 'Quote request' : 'Free assessment';
     const subject = interest === 'unsure' ? title : title + ' · ' + topic;
     const fields = [];
-    for (const [id, label] of [['business', 'Company'], ['name', 'Name'], ['email', 'Email'], ['phone', 'Phone']]) {
+    for (const [id, label] of [['business', 'Business'], ['name', 'Name'], ['email', 'Email'], ['phone', 'Phone']]) {
       const value = form.querySelector('#' + id).value.trim();
       if (value) fields.push(label + ': ' + value);
     }
@@ -180,7 +182,7 @@
     if (extraContext) fields.push('Priority: ' + extraContext);
     const selected = chosenTopics();
     if (selected.length) fields.push('Website topics to review: ' + selected.join(', '));
-    const request = quoting ? 'I’d like a quote after a free assessment.' :
+    const request = quoting ? 'Please send me a quote for the work below.' :
       'I’d like to arrange a free 30-minute assessment.';
     const message = ['Hi Oxecto,', request, fields.join('\n'), question.value.trim()]
       .filter(Boolean).join('\n\n');
@@ -241,11 +243,14 @@
       quoting = trigger.hasAttribute('data-quote');
       heading.textContent = quoting ? 'Request a quote' : standardHeading;
       description.textContent = quoting ?
-        'Tell us what you need and we’ll arrange a free call to discuss your quote.' : standardDescription;
+        'Send these details from your email app. We’ll reply about your quote.' : standardDescription;
 
       const chosen = trigger.dataset.assessment;
       form.dataset.interest = chosen === 'unsure' ? defaultInterest : chosen;
       form.dataset.topic = chosen === 'unsure' ? defaultTopic : trigger.dataset.topic;
+      directEmail.href = quoting ? trigger.href : recipient + '?subject=' +
+        encodeURIComponent('Free assessment' + (form.dataset.interest === 'unsure' ? '' : ' · ' + form.dataset.topic));
+      question.placeholder = quoting ? 'Which services and locations should we include in your quote?' : standardHint;
       const goalText = trigger.closest('.recommend') ? goal.selectedOptions[0].textContent : '';
       const context = trigger.dataset.brief || goalText;
       // Replace only a previous suggestion. Keep a visitor’s own words on reopen.
