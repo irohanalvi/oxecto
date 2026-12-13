@@ -127,6 +127,24 @@
   const recipient = draft.href.split('?')[0];
 
   let quoting = false;
+  const preview = form.querySelector('#preview-request');
+  const questionField = form.querySelector('#service-question');
+  const heading = document.querySelector('#assessment-title');
+  const description = document.querySelector('#assessment-description');
+  const standardHeading = heading.innerHTML;
+  const standardDescription = description.textContent;
+  let suggestedQuestion = '';
+  let finderGoal = '';
+
+  function displayMessage(open) {
+    fallback.hidden = !open;
+    preview.setAttribute('aria-expanded', String(open));
+    preview.textContent = open ? 'Hide message' : 'Preview message';
+  }
+  preview.addEventListener('click', () => {
+    displayMessage(fallback.hidden);
+    if (!fallback.hidden) fallback.scrollIntoView({block: 'nearest'});
+  });
   // Only topic names chosen on this page can accompany a request.
   const topics = [...document.querySelectorAll('.check-item input')];
   const summary = document.querySelector('#review-topics');
@@ -173,7 +191,8 @@
       const value = form.querySelector('#' + id).value.trim();
       return value ? label + ': ' + value : '';
     }).filter(Boolean);
-    const question = form.querySelector('#service-question')?.value.trim();
+    const question = questionField.value.trim();
+    if (finderGoal && !suggestedQuestion && question !== finderGoal) fields.push('Main concern: ' + finderGoal);
     if (question) fields.push('For our call: ' + question);
     const sector = document.querySelector('[data-sector-name]');
     if (sector) fields.unshift('Industry: ' + sector.dataset.sectorName);
@@ -189,10 +208,11 @@
       '&body=' + encodeURIComponent(message.replaceAll('\n', '\r\n'));
     fallback.value = message;
     status.textContent = '';
-    fallback.hidden = true;
+
   }
 
   form.addEventListener('submit', event => event.preventDefault());
+  questionField.addEventListener('input', () => { finderGoal = ''; suggestedQuestion = ''; });
   form.addEventListener('input', updateDraft);
   form.addEventListener('change', updateDraft);
   updateDraft();
@@ -201,7 +221,7 @@
       await navigator.clipboard.writeText(fallback.value);
       status.textContent = 'Copied. Paste into your email app and send to ' + recipient.slice(7) + '.';
     } catch {
-      fallback.hidden = false;
+      displayMessage(true);
       fallback.focus();
       fallback.select();
       status.textContent = 'Select and copy the request above, then paste it into your email app.';
@@ -218,7 +238,23 @@
       event.preventDefault();
       opener = trigger;
       quoting = trigger.hasAttribute('data-quote');
-      if (modal) modal.querySelector('.kicker').textContent = quoting ? 'Quote request' : 'Free assessment';
+      if (modal) {
+        const chosen = trigger.dataset.assessment;
+        const label = [...interest.options].find(item => item.value === chosen)?.textContent;
+        modal.querySelector('.kicker').textContent = quoting ? 'Pricing' :
+          (chosen && chosen !== 'unsure' && label ? label : 'Free assessment');
+        heading.innerHTML = quoting ? 'Request a <em>quote</em>' : standardHeading;
+        description.textContent = quoting ?
+          'Tell us what you need. Send the draft to arrange a free call and a quote with costs listed separately.' : standardDescription;
+        displayMessage(false);
+      }
+      finderGoal = trigger.closest('.recommend') ? goal.selectedOptions[0].textContent : '';
+      if (!questionField.value || questionField.value === suggestedQuestion) {
+        suggestedQuestion = finderGoal;
+        questionField.value = finderGoal;
+      } else {
+        suggestedQuestion = '';
+      }
       if (trigger.dataset.brief) form.querySelector('#job').value = trigger.dataset.brief;
       if (trigger.dataset.assessment !== 'unsure' || trigger.closest('.recommend')) {
         interest.value = trigger.dataset.assessment;
