@@ -531,30 +531,9 @@ tbody tr:hover { background: #202127; }
 .example-note { margin-top: 20px; }
 
 
-/* Draft preparation and calculator */
-body:has(dialog[open]) { overflow: hidden; }
-dialog,.inline-request {
-  background: var(--surface);
-  border-radius: 14px;
-  padding: clamp(24px,3vw,40px);
-  color: var(--ink);
-  border: 1px solid #3a3941;
-}
-dialog { width: min(564px,100% - 28px); max-height: calc(100dvh - 36px); }
-dialog::backdrop { background-color: rgb(3 3 7 / 80%); }
-.dialog-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 8px; }
-.dialog-close:hover { background: var(--line); }
-.dialog-close .icon { width: 24px; height: 24px; }
-#assessment-title { font-size: 36px; }
-#assessment-description { font-size: 14px; margin-top: 12px; }
-.request-fields { display: grid; grid-template-columns: minmax(0,1fr); margin-block: 24px; }
+/* Shared input styles */
 .field-pair, .form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .field-pair { margin-block: 16px; }
-.request-fields select + label { margin-top: 16px; }
-@media (max-height: 800px) {
-  dialog:has(#service-question) { padding-block: 22px; }
-  dialog:has(#service-question) .request-fields { margin-block: 16px; }
-}
 label { display: block; font-size: 14px; line-height: 1.4; font-weight: 570; margin-bottom: 8px; }
 input,select,textarea {
   width: 100%;
@@ -570,18 +549,98 @@ input,select,textarea {
 input::placeholder { color: #acabb5; font-size: 14px; }
 select { cursor: pointer; }
 input:hover,select:hover { border-color: #a1a1ac; }
-#draft-link { width: 100%; }
-.alternative { margin: 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; font-size: 14px; }
-.request-email { font-size: 14px; }
-.request-email a { text-decoration: underline; text-underline-offset: 3px; }
-.request-email + .small { margin-top: 8px; font-size: 12px; }
-#preview-request { padding-block: 8px; font-weight: 570; }
-#preview-request:hover, #copy-request:hover { text-decoration: underline; }
-#draft-text { display: block; margin-bottom: 14px; font-size: 14px; line-height: 1.5; resize: vertical; }
-#copy-request { color: var(--accent); font-weight: 620; padding-block: 8px; }
+/* Enquiries use one short, single-column form on the page and in the dialog. */
+body:has(#assessment-dialog[open]) { overflow: hidden; }
+#assessment-dialog, .inline-request {
+  --form-gap: 20px;
+  --field-height: 52px;
+  --form-padding: clamp(24px, 4vw, 44px);
+  background: #1b191e;
+  color: #fff;
+  border: 1px solid #403c47;
+  border-radius: 15px;
+  padding: var(--form-padding);
+  scroll-margin-top: 84px;
+}
+#assessment-dialog {
+  width: min(512px, 100% - 24px);
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overscroll-behavior: contain;
+  box-shadow: 0 16px 65px #05010b8c;
+}
+#assessment-dialog::backdrop { background: rgb(5 2 10 / 79%); }
+.dialog-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #47434e;
+  border-radius: 9px;
+  background: #27252b;
+}
+.dialog-close:hover { background: #3c3448; border-color: var(--accent); }
+.dialog-close .icon { width: 23px; height: 23px; }
+#assessment-title {
+  font: 820 clamp(22px, 4.5vw, 26px)/1.17 "Inter Variable", system-ui, sans-serif;
+  letter-spacing: -.035em;
+  text-wrap: initial;
+}
+#assessment-dialog #assessment-title { padding-right: 36px; }
+#assessment-description { text-wrap: balance; color: #e0dce5; font-size: 16px; line-height: 1.5; margin-top: 12px; }
+#assessment-form:not([hidden]) + .direct-request { display: none; }
+.request-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--form-gap); margin-block: calc(var(--form-gap) + 6px) var(--form-gap); }
+.request-fields label { color: #fcfaff; font-weight: 570; line-height: 1.35; margin-bottom: 8px; }
+.request-fields label span { color: #bf96ff; font-weight: 740; }
+.request-fields :is(input,textarea) {
+  display: block;
+  border: 1px solid #544e5b;
+  background: #29262d;
+  border-radius: 8px;
+  line-height: 1.45;
+  min-height: var(--field-height);
+  padding: 10px 15px;
+  scroll-margin-block: 16px;
+}
+.request-fields :is(input,textarea)::placeholder { color: #aaa4b1; opacity: 1; font-size: 16px; }
+.request-fields :is(input,textarea):hover { border-color: #968aa4; }
+.request-fields :is(input,textarea):focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.request-fields :is(input,textarea):user-invalid { border-color: #ffa7c4; }
+.request-fields textarea { resize: vertical; min-height: 108px; }
+#email-submit { width: 100%; min-height: var(--field-height); padding: 12px; border-radius: 8px; }
+.request-note { font-size: 12px; color: #c7c1cf; margin-top: 12px; text-align: center; line-height: 1.55; }
+#assessment-form a { color: var(--violet); text-underline-offset: 3px; text-decoration: underline; }
+#form-status:not(:empty) { margin-top: 16px; font-size: 14px; color: var(--violet); }
+#email-help { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; font-size: 14px; scroll-margin-bottom: 18px; }
+#copy-request { color: #fff; font-weight: 610; min-height: 44px; }
+#copy-request:hover { text-decoration: underline; }
 #copy-request .icon { margin-right: 6px; width: 16px; }
-#form-status:not(:empty) { margin-bottom: 16px; font-size: 14px; color: var(--accent); }
-#assessment-form .small a { text-decoration: underline; }
+#draft-text { flex: 1 0 100%; font-size: 16px; line-height: 1.5; resize: vertical; }
+@media (max-height: 860px) {
+  #assessment-dialog { --form-gap: 15px; --field-height: 48px; padding-block: 28px; }
+  #assessment-dialog textarea#service-question { min-height: 96px; }
+}
+@media (max-width: 540px) {
+  #assessment-dialog, .inline-request { --form-padding: 20px; --form-gap: 16px; --field-height: 48px; }
+  #assessment-description { font-size: 15px; }
+  .dialog-close { top: 9px; right: 9px; }
+  .request-fields :is(input,textarea) { padding-inline: 12px; }
+}
+@media (max-height: 750px) {
+  #assessment-dialog { --form-gap: 11px; --field-height: 44px; padding-block: 21px 16px; }
+  #assessment-dialog #assessment-description { font-size: 14px; line-height: 1.4; margin-top: 8px; }
+  #assessment-dialog label { margin-bottom: 5px; }
+  #assessment-dialog .request-fields :is(input,textarea) { padding-block: 8px; }
+  #assessment-dialog textarea#service-question { min-height: 75px; height: 78px; }
+  #assessment-dialog .request-note { margin-top: 8px; }
+}
+@media (max-width: 359px) {
+  #assessment-dialog,.inline-request { --form-padding: 16px; }
+  #assessment-title { font-size: 19px; }
+}
 .start-here .ticks { margin-block: 24px; }
 .start-here .pair { align-items: start; }
 .start-here h1 { font-size: clamp(42px,4.15vw,68px); max-width: 17ch; }
@@ -768,13 +827,7 @@ input:hover,select:hover { border-color: #a1a1ac; }
   .home-hero .button .icon { width: 15px; height: 15px; }
   .home-hero .hero-actions { display: grid; grid-template-columns: 1.36fr 1fr; }
   .hero-grid .button + .text-link { padding-block: 12px; }
-  .inline-request, dialog { padding: 24px 18px; }
-  #assessment-title { font-size: 30px; }
-  .alternative { font-size: 13px; }
-  .alternative .icon { display: none; }
-  .request-fields { margin-block: 18px; }
   .field-pair { margin-block: 12px; gap: 12px; }
-  .request-fields select + label { margin-top: 12px; }
 }
 @media(max-width:379px) {
   :root { --gutter: 16px; }
@@ -803,7 +856,7 @@ input:hover,select:hover { border-color: #a1a1ac; }
   .button:hover, .industry-grid a:hover, .text-link:hover .icon:last-child { transform: none; }
 }
 @media(scripting:none) {
-  .disclose, #menu-toggle, .scenario-buttons, .finder, #copy-request, #assessment-form .request-fields { display: none; }
+  .disclose, #menu-toggle, .scenario-buttons, .finder { display: none; }
   #main-nav { display: flex; flex-wrap: wrap; position: static; width: 100%; gap: 12px; order: 3; padding: 0; }
   .header-inner { flex-wrap: wrap; }
   .scenario[hidden] { display: grid !important; margin-top: 24px; }
@@ -1647,15 +1700,8 @@ input:hover,select:hover { border-color: #a1a1ac; }
   .work-inclusions article:has(a):hover { border-color:var(--accent); }
 }
 
-/* Keep the email action and its alternatives within easy reach on phones. */
+/* On phones, keep the assessment directly under the video. */
 .home-hero .compare-small { display: none; }
-#assessment-dialog .kicker { padding-right: 32px; margin-bottom: 8px; }
-#assessment-dialog #assessment-title { text-wrap: initial; }
-.request-fields .field-pair { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.request-fields .field-pair > div { min-width: 0; }
-.request-fields .field-pair input { display: block; }
-#assessment-dialog .request-fields { margin-block: 16px; }
-#assessment-form .alternative { margin: 4px 0 8px; }
 @media(max-width:767px) {
   .home-hero .compare-wide { display:none; }
   .home-hero .compare-small { display:inline-flex; justify-self:center; padding-block: 9px; }
@@ -1664,21 +1710,6 @@ input:hover,select:hover { border-color: #a1a1ac; }
   .home-hero { padding-block: 24px 26px; }
   .film-block > .button { margin-top: 12px; }
   .film-block .assurance { margin-top: 10px; }
-}
-@media(max-width:540px), (max-height:750px) {
-  #assessment-dialog { padding: 18px; width: min(510px,100% - 20px); max-height: calc(100dvh - 20px); }
-  #assessment-dialog #assessment-title { font-size: clamp(24px,6.6vw,30px); }
-  #assessment-description { line-height: 1.4; margin-top: 8px; }
-  #assessment-dialog .request-fields { margin-block: 12px; }
-  .request-fields .field-pair { gap: 10px; margin-block: 10px; }
-  .request-fields select + label { margin-top: 10px; }
-  .request-fields label { font-size: 13px; margin-bottom: 5px; }
-  .request-fields :is(input,select) { padding: 8px; min-height: 44px; }
-  #assessment-form .alternative { font-size: 13px; gap: 6px; }
-  #assessment-form .alternative button { min-height: 40px; }
-  #assessment-form #draft-link { min-height: 46px; padding-block: 11px; }
-  #assessment-dialog .kicker { margin-bottom: 6px; font-size: 10px; }
-  #assessment-dialog .request-email + .small { margin-top: 5px; }
 }
 
 /* The assessment is the offer. Give its sample the space of a working document. */

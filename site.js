@@ -120,44 +120,34 @@
 
   const modal = document.querySelector('#assessment-dialog');
   const form = document.querySelector('#assessment-form');
-  const interest = form.querySelector('#interest');
   const draft = form.querySelector('#draft-link');
   const fallback = form.querySelector('#draft-text');
+  const help = form.querySelector('#email-help');
   const status = form.querySelector('#form-status');
-  const recipient = draft.href.split('?')[0];
-
-  let quoting = false;
-  const preview = form.querySelector('#preview-request');
-  const questionField = form.querySelector('#service-question');
+  const recipient = draft.href;
+  const question = form.querySelector('#service-question');
   const heading = document.querySelector('#assessment-title');
   const description = document.querySelector('#assessment-description');
-  const standardHeading = heading.innerHTML;
+  const standardHeading = heading.textContent;
   const standardDescription = description.textContent;
-  let suggestedQuestion = '';
-  let finderGoal = '';
-
-  function displayMessage(open) {
-    fallback.hidden = !open;
-    preview.setAttribute('aria-expanded', String(open));
-    preview.textContent = open ? 'Hide message' : 'Preview message';
-  }
-  preview.addEventListener('click', () => {
-    displayMessage(fallback.hidden);
-    if (!fallback.hidden) fallback.scrollIntoView({block: 'nearest'});
-  });
-  // Only topic names chosen on this page can accompany a request.
+  const sector = document.querySelector('[data-sector-name]');
   const topics = [...document.querySelectorAll('.check-item input')];
   const summary = document.querySelector('#review-topics');
+  let quoting = false;
+  let suggestion = '';
+  let extraContext = '';
+
   function chosenTopics() {
     return topics.filter(box => box.checked).map(box => box.value);
   }
+
   function refreshTopics() {
-    const chosen = chosenTopics();
-    const number = chosen.length;
-    const label = number === 1 ? 'topic' : 'topics';
-    document.querySelector('#chosen-checks').textContent = number ? number + ' ' + label + ' selected' : 'No topics selected';
-    summary.hidden = number === 0;
-    summary.querySelector('p').textContent = 'Website review · ' + chosen.join(', ');
+    const selected = chosenTopics();
+    const count = selected.length;
+    document.querySelector('#chosen-checks').textContent = count ?
+      count + (count === 1 ? ' topic' : ' topics') + ' selected' : 'No topics selected';
+    summary.hidden = !count;
+    summary.querySelector('p').textContent = 'Website review · ' + selected.join(', ');
     updateDraft();
   }
   if (summary && topics.length) {
@@ -177,60 +167,71 @@
   }
 
   function updateDraft() {
-    const intro = {
-      unsure: 'I’d like a free assessment to help me choose a starting point.',
-      seo: 'I’d like a free assessment of my local SEO.',
-      ads: 'I’d like a free assessment for Google Ads.',
-      both: 'I’d like to discuss the six-month SEO and Google Ads plan.'
-    };
-    const fields = [
-      ['business', 'Business or website'],
-      ['job', 'Work I want more of'],
-      ['area', 'Service area']
-    ].map(([id, label]) => {
+    const { interest, topic } = form.dataset;
+    const title = quoting ? 'Quote request' : 'Free assessment';
+    const subject = interest === 'unsure' ? title : title + ' · ' + topic;
+    const fields = [];
+    for (const [id, label] of [['business', 'Company'], ['name', 'Name'], ['email', 'Email'], ['phone', 'Phone']]) {
       const value = form.querySelector('#' + id).value.trim();
-      return value ? label + ': ' + value : '';
-    }).filter(Boolean);
-    const question = questionField.value.trim();
-    if (finderGoal && !suggestedQuestion && question !== finderGoal) fields.push('Main concern: ' + finderGoal);
-    if (question) fields.push('For our call: ' + question);
-    const sector = document.querySelector('[data-sector-name]');
-    if (sector) fields.unshift('Industry: ' + sector.dataset.sectorName);
+      if (value) fields.push(label + ': ' + value);
+    }
+    if (interest !== 'unsure') fields.push('Interest: ' + topic);
+    if (sector) fields.push('Industry: ' + sector.dataset.sectorName);
+    if (extraContext) fields.push('Priority: ' + extraContext);
     const selected = chosenTopics();
     if (selected.length) fields.push('Website topics to review: ' + selected.join(', '));
-    const request = quoting ? 'I’d like a quote following a free assessment. Please separate management, setup and ad spend.' : (intro[interest.value] || 'I’d like a free assessment to discuss ' + interest.selectedOptions[0].textContent + '.');
-    if (quoting) fields.unshift('Interest: ' + interest.selectedOptions[0].textContent);
-    const paragraphs = ['Hi Oxecto,', request, fields.join('\n'),
-      'Could we arrange a 30-minute call to go through the priorities?'];
-    const message = paragraphs.filter(Boolean).join('\n\n');
-    const subject = (quoting ? 'Quote request · ' : 'Free assessment · ') + interest.selectedOptions[0].textContent;
+    const request = quoting ? 'I’d like a quote after a free assessment.' :
+      'I’d like to arrange a free 30-minute assessment.';
+    const message = ['Hi Oxecto,', request, fields.join('\n'), question.value.trim()]
+      .filter(Boolean).join('\n\n');
+
+    // Only the fixed recipient and page-defined subject can be mail headers.
     draft.href = recipient + '?subject=' + encodeURIComponent(subject) +
       '&body=' + encodeURIComponent(message.replaceAll('\n', '\r\n'));
     fallback.value = message;
+    fallback.hidden = help.hidden = true;
     status.textContent = '';
-
   }
 
-  form.addEventListener('submit', event => event.preventDefault());
-  questionField.addEventListener('input', () => { finderGoal = ''; suggestedQuestion = ''; });
+  const fields = form.querySelectorAll('.request-fields input, .request-fields textarea');
+  function validate(field) {
+    const value = field.value;
+    let error = '';
+    if (value && !value.trim()) error = 'Please enter a value.';
+    else if (field.type === 'tel' && value && value.replace(/\D/g, '').length < 6) {
+      error = 'Enter a phone number including the area code if needed.';
+    }
+    field.setCustomValidity(error);
+  }
+  fields.forEach(field => field.addEventListener('input', () => validate(field)));
+  question.addEventListener('input', () => { suggestion = extraContext = ''; });
   form.addEventListener('input', updateDraft);
   form.addEventListener('change', updateDraft);
-  updateDraft();
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    fields.forEach(validate);
+    if (!form.reportValidity()) return;
+    updateDraft();
+    help.hidden = false;
+    status.textContent = 'Send your request in your email app. If it didn’t open, copy your request below.';
+    draft.click();
+    help.scrollIntoView({ block: 'nearest' });
+  });
+
   form.querySelector('#copy-request').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(fallback.value);
-      status.textContent = 'Copied. Paste into your email app and send to ' + recipient.slice(7) + '.';
+      status.textContent = 'Copied. Paste into a new email to ' + recipient.slice(7) + '.';
     } catch {
-      displayMessage(true);
+      fallback.hidden = false;
       fallback.focus();
       fallback.select();
-      status.textContent = 'Select and copy the request above, then paste it into your email app.';
+      status.textContent = 'Copy the selected text into a new email to ' + recipient.slice(7) + '.';
     }
   });
-  draft.addEventListener('click', () => {
-    status.textContent = 'Send the draft in your email app. If it didn’t open, choose Copy request.';
-  });
 
+  const defaultTopic = form.dataset.topic;
+  const defaultInterest = form.dataset.interest;
   let opener;
   document.querySelectorAll('[data-assessment]').forEach(trigger => {
     trigger.addEventListener('click', event => {
@@ -238,37 +239,36 @@
       event.preventDefault();
       opener = trigger;
       quoting = trigger.hasAttribute('data-quote');
-      if (modal) {
-        const chosen = trigger.dataset.assessment;
-        const label = [...interest.options].find(item => item.value === chosen)?.textContent;
-        modal.querySelector('.kicker').textContent = quoting ? 'Pricing' :
-          (chosen && chosen !== 'unsure' && label ? label : 'Free assessment');
-        heading.innerHTML = quoting ? 'Request a <em>quote</em>' : standardHeading;
-        description.textContent = quoting ?
-          'Tell us what you need. Send the draft to arrange a free call and a quote with costs listed separately.' : standardDescription;
-        displayMessage(false);
-      }
-      finderGoal = trigger.closest('.recommend') ? goal.selectedOptions[0].textContent : '';
-      if (!questionField.value || questionField.value === suggestedQuestion) {
-        suggestedQuestion = finderGoal;
-        questionField.value = finderGoal;
+      heading.textContent = quoting ? 'Request a quote' : standardHeading;
+      description.textContent = quoting ?
+        'Tell us what you need and we’ll arrange a free call to discuss your quote.' : standardDescription;
+
+      const chosen = trigger.dataset.assessment;
+      form.dataset.interest = chosen === 'unsure' ? defaultInterest : chosen;
+      form.dataset.topic = chosen === 'unsure' ? defaultTopic : trigger.dataset.topic;
+      const goalText = trigger.closest('.recommend') ? goal.selectedOptions[0].textContent : '';
+      const context = trigger.dataset.brief || goalText;
+      // Replace only a previous suggestion. Keep a visitor’s own words on reopen.
+      if (!question.value || question.value === suggestion) {
+        suggestion = trigger.dataset.brief ? 'I’d like help with ' + context + '.' : context;
+        question.value = suggestion;
+        validate(question);
+        extraContext = '';
       } else {
-        suggestedQuestion = '';
-      }
-      if (trigger.dataset.brief) form.querySelector('#job').value = trigger.dataset.brief;
-      if (trigger.dataset.assessment !== 'unsure' || trigger.closest('.recommend')) {
-        interest.value = trigger.dataset.assessment;
+        extraContext = context && !question.value.includes(context) ? context : '';
       }
       updateDraft();
       if (modal) {
         modal.showModal();
         modal.scrollTop = 0;
       } else {
-        document.querySelector('#request').scrollIntoView({ block: 'center' });
-        form.querySelector('input').focus({ preventScroll: true });
+        form.querySelector('#business').focus({ preventScroll: true });
+        document.querySelector('#request').scrollIntoView({block: 'start'});
       }
     });
   });
+  updateDraft();
+  form.hidden = false;
   if (modal) {
     modal.querySelector('.dialog-close').addEventListener('click', () => modal.close());
     // The native dialog restores focus before dispatching close. Preserve any
