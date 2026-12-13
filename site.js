@@ -612,3 +612,91 @@
     filters[0].parentElement.hidden = false;
   }
 })();
+
+// Anonymous planning tools. None of these inputs are part of an enquiry.
+(() => {
+  const print = document.querySelector('[data-print-plan]');
+  if (print) {
+    print.hidden = false;
+    print.addEventListener('click', () => window.print());
+  }
+
+  const format = new Intl.NumberFormat('en-AU', { style: 'currency', currency: 'AUD' });
+  const money = cents => format.format(cents / 100).replace(/\.00$/, '');
+  const stageNames = ['Outside your scope', 'Suitable but no offer', 'Offered but unbooked'];
+  const checks = [
+    'Separate jobs outside your area from jobs you declined because the diary was full. Those call for different changes to your ads.',
+    'Check when you first replied. Did the customer reach a person who could offer a time or arrange a quote?',
+    'Read the offer on a phone. Could the customer see the full cost, an available date and how to accept? Ask which detail held them back.'
+  ];
+  function showStages([total, suitable, offered, won], show) {
+    if (suitable > total || offered > suitable || won > offered) {
+      show('Check the order', 'Each count must be equal to or smaller than the one above it. Use the same group at every step.');
+      return;
+    }
+    if (!total) {
+      show('No enquiries to compare', 'Check the phone and form routes, then try a longer period with at least one genuine enquiry.');
+      return;
+    }
+    const drops = [total - suitable, suitable - offered, offered - won];
+    const max = Math.max(...drops);
+    const focus = drops.map((n, i) => n === max ? i : -1).filter(i => i >= 0);
+    const rate = (100 * won / total).toLocaleString('en-AU', {maximumFractionDigits: 1});
+    show(won + ' of ' + total + ' booked (' + rate + '%)',
+      drops.map((n, i) => stageNames[i] + ' · ' + n).join('\n'),
+      ...(!max ? ['Every enquiry in this group booked. Check the cost and the work you have room for before increasing spend.'] :
+        [focus.length === 1 ? 'Largest drop · ' + stageNames[focus[0]].toLowerCase() : 'Several stages have the same largest drop.',
+         ...focus.map(i => checks[i]), 'These counts show where to look. Some declined jobs may have been the right ones to turn down.']));
+  }
+
+  function showQuotes([months, ...values], show) {
+    const cents = values.map(n => Math.round(n * 100));
+    function sum(offset) {
+      const [setup, service, software, ads] = cents.slice(offset, offset + 4);
+      const fees = setup + months * (service + software);
+      return {fees, media: months * ads, total: fees + months * ads};
+    }
+    const a = sum(0), b = sum(4);
+    const diff = a.total - b.total;
+    const term = months + (months === 1 ? ' month' : ' months');
+    function line(label, costs) {
+      return 'Quote ' + label + ' · ' + money(costs.total) + '\n' +
+        money(costs.fees) + ' for setup, management and tools + ' + money(costs.media) + ' for ads';
+    }
+    show(diff === 0 ? 'Same total over ' + term :
+      'Quote ' + (diff > 0 ? 'A' : 'B') + ' costs ' + money(Math.abs(diff)) + ' more over ' + term,
+      line('A', a), line('B', b),
+      a.media === b.media ? 'The ad budgets match. Compare the work included in each fee.' :
+        'The ad budgets differ by ' + money(Math.abs(a.media - b.media)) + '. Check what each budget is expected to cover.');
+  }
+
+  for (const panel of document.querySelectorAll('[data-tool]')) {
+    const inputs = Array.from(panel.querySelectorAll('input'));
+    const output = panel.querySelector('[data-findings]');
+    const prompt = output.textContent;
+    function show(...lines) {
+      output.replaceChildren(...lines.map((line, i) => {
+        const el = document.createElement(i ? 'p' : 'strong');
+        el.textContent = line;
+        return el;
+      }));
+    }
+    function update() {
+      const bad = inputs.find(input => !input.validity.valid && !input.validity.valueMissing);
+      if (bad) {
+        const label = bad.closest('label').querySelector('span').textContent;
+        show('Check ' + label.toLowerCase(), bad.name === 'months' ? 'Use 1 to 120 whole months.' :
+          panel.dataset.tool === 'quotes' ? 'Enter an amount from $0 to $10,000,000 with up to two decimal places.' :
+          'Use a whole number from 0 to 1,000,000.');
+      } else if (inputs.some(input => !input.validity.valid)) {
+        output.textContent = prompt;
+      } else {
+        const calculate = panel.dataset.tool === 'quotes' ? showQuotes : showStages;
+        calculate(inputs.map(input => input.valueAsNumber), show);
+      }
+    }
+    panel.hidden = false;
+    panel.addEventListener('input', update);
+    update();
+  }
+})();
