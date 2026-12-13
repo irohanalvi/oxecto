@@ -392,6 +392,96 @@
   preference.addEventListener('change', () => observer.disconnect(), {once:true});
 })();
 
+// The cover and play button are local. YouTube starts only after activation.
+(() => {
+  const film = document.querySelector('.intro-film');
+  if (!film) return;
+  const play = film.querySelector('[data-video-play]');
+  const end = film.querySelector('.film-end');
+  const error = film.querySelector('.film-error');
+  const host = 'https://www.youtube-nocookie.com';
+  let player;
+  let activeFrame;
+
+  function start() {
+    if (activeFrame) return;
+    play.hidden = true;
+    end.hidden = true;
+    film.setAttribute('aria-busy', 'true');
+
+    const frame = document.createElement('iframe');
+    activeFrame = frame;
+    frame.id = 'oxecto-player';
+    frame.title = 'Introduction to Oxecto';
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    const url = new URL('/embed/' + film.dataset.youtubeId, host);
+    url.search = new URLSearchParams({
+      rel: '0', playsinline: '1', enablejsapi: '1', autoplay: '1', origin: location.origin
+    });
+    frame.src = url.href;
+    film.append(frame);
+    frame.focus({preventScroll: true});
+
+    // rel=0 still allows same-channel suggestions. Remove the actual iframe
+    // and leave the assessment and replay controls in the same 16:9 space.
+    function finish(panel) {
+      if (frame !== activeFrame) return;
+      const hasFocus = document.activeElement === frame;
+      activeFrame = null;
+      clearTimeout(timeout);
+      film.removeAttribute('aria-busy');
+      panel.hidden = false;
+      frame.hidden = true;
+      player?.destroy?.();
+      frame.remove();
+      player = null;
+      if (hasFocus) panel.querySelector('a').focus({preventScroll: true});
+    }
+    const timeout = setTimeout(() => finish(error), 20000);
+    function connect() {
+      if (frame !== activeFrame) return;
+      try {
+        player = new YT.Player(frame, {
+          host,
+          events: {
+            onReady(event) {
+              if (frame !== activeFrame) return;
+              clearTimeout(timeout);
+              film.removeAttribute('aria-busy');
+              if (document.querySelector('#assessment-dialog[open]')) event.target.pauseVideo();
+            },
+            onStateChange(event) {
+              if (event.data === YT.PlayerState.ENDED) finish(end);
+            },
+            onError() { finish(error); }
+          }
+        });
+      } catch {
+        finish(error);
+      }
+    }
+    if (window.YT?.Player) {
+      connect();
+    } else {
+      window.onYouTubeIframeAPIReady = connect;
+      const api = document.createElement('script');
+      api.src = 'https://www.youtube.com/iframe_api';
+      api.onerror = () => finish(error);
+      document.head.append(api);
+    }
+  }
+
+  play.hidden = false;
+  play.addEventListener('click', start);
+  end.querySelector('[data-video-replay]').addEventListener('click', start);
+  const assessment = document.querySelector('#assessment-dialog');
+  new MutationObserver(() => {
+    if (assessment.open) player?.pauseVideo?.();
+  }).observe(assessment, {attributes: true, attributeFilter: ['open']});
+})();
+
 // A finite tour. A single CSS progress line times the photo and link, so
 // pausing or scrolling away never skips to another example in the background.
 (() => {
