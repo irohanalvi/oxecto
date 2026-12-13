@@ -1129,8 +1129,27 @@ body:has(#assessment-dialog[open]) { overflow: hidden; }
 [data-video-play] .icon { width: 41%; height: 41%; fill: currentColor; margin-left: 5%; }
 [data-video-play]:hover span { background: #5516a6; }
 @media (prefers-reduced-motion:no-preference) {
-  [data-video-play] span { transition: transform .27s var(--ease), background-color .2s; }
-  [data-video-play]:hover span { transform: scale(1.08); }
+  [data-video-play] span {
+    position: relative;
+    transition: transform .27s var(--ease), background-color .2s;
+  }
+  [data-video-play]:is(:hover, :focus-visible) span { transform: scale(1.08); }
+  [data-video-play] span::before,
+  [data-video-play] span::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--signal);
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    animation: play-ripple 2.4s ease-out infinite;
+  }
+  [data-video-play] span::after { animation-delay: .48s; }
+  @keyframes play-ripple {
+    0% { transform: scale(1); opacity: .72; }
+    68%, 100% { transform: scale(1.46); opacity: 0; }
+  }
 }
 .industry-section .industry-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-block: 28px; }
 .industry-section .industry-grid a { padding: 15px 4px; font-size: 13px; line-height: 1.35; }
