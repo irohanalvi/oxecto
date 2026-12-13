@@ -411,7 +411,7 @@
     '.cards > article', '.section:not(.start-here) .pair > div',
     '.editorial-section .section-intro', '.industry-group h2',
     '.industry-grid > a', '.industry-list > a', '.steps article', '.closing > .container',
-    '.work-inclusions article', '.work-line li', '.work-table', '.offer-next', '.offer-cards', '.sector-plan', '.roadmap li', '.examples [aria-live]', '.faq-list details', '.path-picker'
+    '.work-inclusions article', '.work-line li', '.work-table', '.offer-next', '.offer-cards', '.sector-plan', '.roadmap li', '.examples [aria-live]', '.faq-list details', '.path-picker', '.ox-project', '.ox-studio', '.ox-reading', '.ox-chart'
   ];
   for (const element of document.querySelectorAll(targets.join(','))) {
     if (element.matches('.pair > div') && element.querySelector('.maths, .roadmap, .faq-list')) {
@@ -698,5 +698,52 @@
     panel.hidden = false;
     panel.addEventListener('input', update);
     update();
+  }
+})();
+
+// A static document shows both concepts and every metric without JavaScript.
+(() => {
+  for (const group of document.querySelectorAll('[data-switch]')) {
+    const controls = group.querySelector('.ox-toggle');
+    const choices = [...controls.querySelectorAll('button')];
+    function select(active) {
+      for (const choice of choices) {
+        const selected = choice === active;
+        choice.setAttribute('aria-pressed', String(selected));
+        document.getElementById(choice.getAttribute('aria-controls')).hidden = !selected;
+      }
+    }
+    for (const choice of choices) choice.addEventListener('click', () => select(choice));
+    select(choices.find(button => button.getAttribute('aria-pressed') === 'true'));
+    controls.hidden = false;
+    group.classList.add('ox-ready');
+  }
+  const download = document.querySelector('[data-save-report]');
+  if (download) {
+    download.hidden = false;
+    download.addEventListener('click', () => {
+      const rows = [['FICTIONAL SAMPLE ONLY - Vellin Electrical', '1-28 Apr 2026', '29 Apr-26 May 2026'],
+        ['Days to count a booking from initial enquiry', '45', '45'], ['Currency', 'AUD', 'AUD']];
+      for (const row of document.querySelectorAll('.ox-ledger tbody tr')) {
+        rows.push(Array.from(row.cells, c => c.textContent.trim().replace(/[$,]/g, '')));
+      }
+      const csv = rows.map(row => row.join(',')).join('\r\n') + '\r\n';
+      const file = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+      const a = document.createElement('a');
+      a.href = file;
+      a.download = 'oxecto-fictional-bookings-report.csv';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(file), 30000);
+    });
+  }
+  const sample = document.querySelector('details.ox-sector');
+  if (sample) {
+    function openSample() {
+      if (location.hash === '#sample') sample.open = true;
+    }
+    openSample();
+    window.addEventListener('hashchange', openSample);
   }
 })();
