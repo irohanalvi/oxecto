@@ -411,7 +411,7 @@
     '.cards > article', '.section:not(.start-here) .pair > div',
     '.editorial-section .section-intro', '.industry-group h2',
     '.industry-grid > a', '.industry-list > a', '.steps article', '.closing > .container',
-    '.work-inclusions article', '.work-line li', '.work-table', '.offer-next', '.offer-cards', '.sector-plan', '.roadmap li', '.examples [aria-live]', '.faq-list details', '.path-picker', '.ox-project', '.ox-studio', '.ox-reading', '.ox-chart'
+    '.work-inclusions article', '.work-line li', '.work-table', '.offer-next', '.offer-cards', '.sector-plan', '.roadmap li', '.examples [aria-live]', '.faq-list details', '.path-picker', '.client-card', '.client-cover', '.client-trail li', '.ox-project', '.ox-studio', '.ox-reading', '.ox-chart'
   ];
   for (const element of document.querySelectorAll(targets.join(','))) {
     if (element.matches('.pair > div') && element.querySelector('.maths, .roadmap, .faq-list')) {
@@ -737,6 +737,14 @@
       a.remove();
       setTimeout(() => URL.revokeObjectURL(file), 30000);
     });
+  }
+  const gallery = document.querySelector('.client-concepts');
+  if (gallery) {
+    const showGallery = () => {
+      if (location.hash === '#portfolio') gallery.open = true;
+    };
+    showGallery();
+    window.addEventListener('hashchange', showGallery);
   }
   const sample = document.querySelector('details.ox-sector');
   if (sample) {
