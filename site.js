@@ -760,3 +760,182 @@
     window.addEventListener('hashchange', openSample);
   }
 })();
+
+;
+;(() => {
+  const archive = document.querySelector('.client-archive');
+  const controls = archive?.querySelector('[data-case-controls]');
+  if (controls) {
+    const cards = [...archive.querySelectorAll('[data-case-goal]')];
+    const options = controls.querySelectorAll('[data-case-choice]');
+    const count = controls.querySelector('[data-case-count]');
+    const select = choice => {
+      let total = 0;
+      for (const card of cards) {
+        card.hidden = choice !== 'all' && card.dataset.caseGoal !== choice;
+        if (!card.hidden) total++;
+      }
+      options.forEach(option => option.setAttribute('aria-pressed', String(option.dataset.caseChoice === choice)));
+      count.textContent = 'Showing ' + total + ' of ' + cards.length + ' client briefs';
+    };
+    options.forEach(option => option.addEventListener('click', () => select(option.dataset.caseChoice)));
+    select('all');
+    controls.hidden = false;
+  }
+
+  const calculator = document.querySelector('[data-case-maths]');
+  if (!calculator) return;
+  const start = calculator.querySelector('#case-start');
+  const end = calculator.querySelector('#case-end');
+  const output = calculator.querySelector('output');
+  const initial = output.textContent;
+  const rate = new Intl.NumberFormat('en-AU', { style: 'percent', maximumFractionDigits: 1 });
+  function calculate() {
+    const a = start.valueAsNumber;
+    const b = end.valueAsNumber;
+    if (!start.validity.valid || !end.validity.valid) {
+      output.textContent = 'Use whole numbers up to 10,000,000. The first total must be at least one.';
+    } else if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b)) {
+      output.textContent = initial;
+    } else if (b > a) {
+      output.textContent = 'Check your totals. The second number cannot exceed the first.';
+    } else {
+      const sample = start.value === start.dataset.sample && end.value === end.dataset.sample;
+      output.textContent = (sample ? 'Sample B · ' : '') + b + ' of ' + a + ' = ' + rate.format(b / a);
+    }
+  }
+  calculator.addEventListener('input', calculate);
+  calculator.querySelector('[data-case-load]').addEventListener('click', () => {
+    start.value = start.dataset.sample;
+    end.value = end.dataset.sample;
+    calculate();
+  });
+  calculator.querySelector('[data-case-clear]').addEventListener('click', () => {
+    start.value = end.value = '';
+    calculate();
+    start.focus();
+  });
+  calculator.hidden = false;
+})();
+
+;
+// A visitor advances the examples at their own pace. Without JS all remain visible.
+(() => {
+  const box = document.getElementById('owner-voices');
+  if (!box) return;
+  const slides = [...box.querySelectorAll('[data-pr-review]')];
+  const controls = box.querySelector('.pr-arrows');
+  const status = box.querySelector('[data-pr-status]');
+  if (!controls || !status || slides.length < 2) return;
+  let active = 0;
+  function show(index, announce = true) {
+    active = (index + slides.length) % slides.length;
+    slides.forEach((slide, n) => { slide.hidden = n !== active; });
+    if (announce) {
+      const slide = slides[active];
+      status.textContent = slide.querySelector('small').textContent + '. ' +
+        slide.querySelector('blockquote').textContent;
+    }
+  }
+  controls.querySelectorAll('[data-pr-step]').forEach(button => {
+    button.addEventListener('click', () => show(active + Number(button.dataset.prStep)));
+  });
+  controls.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    show(active + (e.key === 'ArrowLeft' ? -1 : 1));
+  });
+  show(0, false);
+  controls.hidden = false;
+})();
+
+;
+// Every comparison remains readable if the script cannot run.
+;(() => {
+  const report = document.getElementById('campaign-report');
+  if (!report) return;
+  const controls = report.querySelector('.cr-switch');
+  const options = [...controls.querySelectorAll('[data-cost-basis]')];
+  const show = button => {
+    for (const option of options) {
+      const active = option === button;
+      option.setAttribute('aria-pressed', String(active));
+      document.getElementById(option.getAttribute('aria-controls')).hidden = !active;
+    }
+  };
+  for (const option of options) option.addEventListener('click', () => show(option));
+  show(options[0]);
+  controls.hidden = false;
+})();
+
+;
+(() => {
+  const guide = document.querySelector('.ox-joint');
+  if (!guide) return;
+  const choices = guide.querySelectorAll('[data-joint-select]');
+  const panels = guide.querySelectorAll('[data-joint-panel]');
+  function showTeam(key) {
+    choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.jointSelect === key)));
+    panels.forEach(panel => { panel.hidden = panel.dataset.jointPanel !== key; });
+  }
+  choices.forEach(choice => choice.addEventListener('click', () => showTeam(choice.dataset.jointSelect)));
+  const linkedPanel = Array.from(panels).find(panel => '#' + panel.id === location.hash);
+  showTeam(linkedPanel ? linkedPanel.dataset.jointPanel : choices[0].dataset.jointSelect);
+  guide.querySelector('.joint-picker').hidden = false;
+
+  guide.querySelectorAll('[data-joint-save]').forEach(button => {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const brief = button.closest('.joint-note').querySelector('.joint-letter').innerText;
+      const template = brief + '\n\nPage address\n\nApproved by\n\nReply by\n';
+      const file = new Blob([template], {type: 'text/plain;charset=utf-8'});
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(file);
+      link.download = 'oxecto-' + button.dataset.jointSave + '-brief.txt';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    });
+  });
+})();
+
+;
+// Keep this checklist local. It never becomes part of the assessment email.
+(() => {
+  const list = document.querySelector('#quote-checks');
+  if (!list) return;
+  const groups = [...list.querySelectorAll('details')];
+  const boxes = [...list.querySelectorAll('input[type="checkbox"]')];
+  const output = list.querySelector('[data-qc-tally]');
+  const print = list.querySelector('[data-qc-print]');
+  function update() {
+    output.textContent = boxes.filter(box => box.checked).length + ' / ' + boxes.length + ' confirmed';
+  }
+  list.addEventListener('change', update);
+  window.addEventListener('pageshow', update);
+  update();
+  print.hidden = false;
+  print.addEventListener('click', () => {
+    const opened = groups.filter(group => !group.open);
+    document.body.classList.add('print-quote');
+    for (const group of opened) group.open = true;
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('print-quote');
+      for (const group of opened) group.open = false;
+    }, { once: true });
+    window.print();
+  });
+})();
+
+document.querySelectorAll('[data-fee-demo]').forEach(demo => {
+  const panels = demo.querySelectorAll('[data-fee-frame]');
+  const next = demo.querySelector('button');
+  const labels = ['Show months 1–3 →', 'Show month 4 →', 'Restart example ↺'];
+  let index = 0;
+  next.addEventListener('click', () => {
+    index = (index + 1) % panels.length;
+    panels.forEach((panel, i) => { panel.hidden = i !== index; });
+    next.textContent = labels[index];
+  });
+  demo.hidden = false;
+});
