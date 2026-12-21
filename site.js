@@ -215,21 +215,29 @@
     if (!form.reportValidity()) return;
     updateDraft();
     help.hidden = false;
-    status.textContent = 'Send your request in your email app. If it didn’t open, copy your request below.';
+    status.textContent = 'Select Send in your email app. If it didn’t open, choose Copy request for webmail.';
     draft.click();
-    help.scrollIntoView({ block: 'nearest' });
+    status.scrollIntoView({ block: 'nearest' });
   });
 
   form.querySelector('#copy-request').addEventListener('click', async () => {
+    fields.forEach(validate);
+    if (!form.reportValidity()) return;
+    updateDraft();
+    help.hidden = false;
+    const message = fallback.value;
     try {
-      await navigator.clipboard.writeText(fallback.value);
+      await navigator.clipboard.writeText(message);
+      if (message !== fallback.value) return;
       status.textContent = 'Copied. Paste into a new email to ' + recipient.slice(7) + '.';
     } catch {
+      if (message !== fallback.value) return;
       fallback.hidden = false;
       fallback.focus();
       fallback.select();
       status.textContent = 'Copy the selected text into a new email to ' + recipient.slice(7) + '.';
     }
+    (fallback.hidden ? status : fallback).scrollIntoView({ block: 'nearest' });
   });
 
   const defaultTopic = form.dataset.topic;
@@ -243,14 +251,21 @@
       quoting = trigger.hasAttribute('data-quote');
       heading.textContent = quoting ? 'Request a quote' : standardHeading;
       description.textContent = quoting ?
-        'Send these details from your email app. We’ll reply about your quote.' : standardDescription;
+        'Send your draft from your email app or copy it into webmail. We’ll reply about your quote.' : standardDescription;
 
       const chosen = trigger.dataset.assessment;
       form.dataset.interest = chosen === 'unsure' ? defaultInterest : chosen;
       form.dataset.topic = chosen === 'unsure' ? defaultTopic : trigger.dataset.topic;
       directEmail.href = quoting ? trigger.href : recipient + '?subject=' +
         encodeURIComponent('Free assessment' + (form.dataset.interest === 'unsure' ? '' : ' · ' + form.dataset.topic));
-      question.placeholder = quoting ? 'Which services and locations should we include in your quote?' : standardHint;
+      const alternate = { seo: 'Which service and suburb should customers find on Google?',
+        ads: 'Which jobs would you advertise first, and where?',
+        both: 'Which service would you like to promote over six months?',
+        'website-development': 'What should be easier to do on your website?',
+        'multi-location-seo': 'Which branch needs more bookings, and for which service?',
+        'conversion-tracking': 'Which enquiries are missing from your records?' };
+      const hint = chosen !== 'unsure' && chosen !== defaultInterest ? alternate[chosen] : '';
+      question.placeholder = quoting ? 'Which services and locations should we include in your quote?' : hint || standardHint;
       const goalText = trigger.closest('.recommend') ? goal.selectedOptions[0].textContent : '';
       const context = trigger.dataset.brief || goalText;
       // Replace only a previous suggestion. Keep a visitor’s own words on reopen.
@@ -848,38 +863,6 @@
 })();
 
 ;
-// A visitor advances the examples at their own pace. Without JS all remain visible.
-(() => {
-  const box = document.getElementById('owner-voices');
-  if (!box) return;
-  const slides = [...box.querySelectorAll('[data-pr-review]')];
-  const controls = box.querySelector('.pr-arrows');
-  const status = box.querySelector('[data-pr-status]');
-  if (!controls || !status || slides.length < 2) return;
-  let active = 0;
-  function show(index, announce = true) {
-    active = (index + slides.length) % slides.length;
-    slides.forEach((slide, n) => { slide.hidden = n !== active; });
-    if (announce) {
-      const slide = slides[active];
-      status.textContent = slide.querySelector('small').textContent + '. ' +
-        slide.querySelector('blockquote').textContent;
-    }
-  }
-  controls.querySelectorAll('[data-pr-step]').forEach(button => {
-    button.addEventListener('click', () => show(active + Number(button.dataset.prStep)));
-  });
-  controls.addEventListener('keydown', e => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-    e.preventDefault();
-    show(active + (e.key === 'ArrowLeft' ? -1 : 1));
-  });
-  show(0, false);
-  controls.hidden = false;
-})();
-
-;
 // Every comparison remains readable if the script cannot run.
 ;(() => {
   const report = document.getElementById('campaign-report');
@@ -968,3 +951,26 @@ document.querySelectorAll('[data-fee-demo]').forEach(demo => {
   });
   demo.hidden = false;
 });
+
+;
+// Expand supporting material for a bookmarked section or its older anchor.
+(() => {
+  const folds = [...document.querySelectorAll('details.reading-choice')];
+  if (!folds.length) return;
+  function showTarget(hash) {
+    const target = document.getElementById(hash.slice(1));
+    const fold = target?.closest('details.reading-choice');
+    if (fold && !fold.open) fold.open = true;
+  }
+  showTarget(location.hash);
+  window.addEventListener('hashchange', () => showTarget(location.hash));
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', () => showTarget(a.hash));
+  });
+  let printOpened = [];
+  window.addEventListener('beforeprint', () => {
+    printOpened = folds.filter(fold => !fold.open);
+    printOpened.forEach(fold => { fold.open = true; });
+  });
+  window.addEventListener('afterprint', () => printOpened.forEach(fold => { fold.open = false; }));
+})();
