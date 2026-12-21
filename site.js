@@ -344,17 +344,38 @@
   const result = document.querySelector('#unit-result');
   const help = document.querySelector('#cost-help');
   const note = help.textContent;
+  const fee = document.querySelector('#other-cost');
+  const combined = document.querySelector('#combined-cost');
+  const calculation = document.querySelector('#combined-maths');
+  const row = document.querySelector('#combined-row');
   const dollars = new Intl.NumberFormat('en-AU', {style: 'currency', currency: 'AUD'});
   function calculateUnitCost() {
+    const spent = cost.valueAsNumber;
+    const outcomes = count.valueAsNumber;
+    const fees = fee.valueAsNumber;
+    const currencyOK = input => input.validity.valid &&
+      (!input.value || Number.isSafeInteger(Math.round(input.valueAsNumber * 100)));
+    const spendOK = currencyOK(cost);
+    const countOK = count.validity.valid && (!count.value || Number.isSafeInteger(outcomes));
+    const feeOK = currencyOK(fee);
+    for (const [field,valid] of [[cost,spendOK],[count,countOK],[fee,feeOK]]) {
+      field.setAttribute('aria-invalid',String(!valid));
+    }
     let error = '';
-    if (!cost.validity.valid) error = 'Enter a non-negative spend in dollars and cents.';
-    else if (!count.validity.valid) error = 'Enter a whole number of results above zero.';
-    const amount = cost.valueAsNumber / count.valueAsNumber;
-    result.value = !error && Number.isFinite(amount) ? dollars.format(amount) : '—';
+    if (!spendOK) error = 'Check the ad spend. Use a non-negative amount in dollars and cents.';
+    else if (outcomes === 0) error = 'With zero results there’s no cost per result yet. Record the spend and check which enquiries are still open.';
+    else if (!countOK) error = 'Enter a positive whole number of results.';
+    const ready = !error && Number.isFinite(spent) && Number.isFinite(outcomes);
+    result.value = ready ? dollars.format(spent / outcomes) : '—';
     help.textContent = error || note;
+    row.hidden = !fee.value && feeOK;
+    const showTotal = ready && feeOK && !!fee.value;
+    combined.value = showTotal ? dollars.format((spent + fees) / outcomes) : '—';
+    calculation.textContent = !feeOK ? 'Check the fees. Use a non-negative amount in dollars and cents.'
+      : showTotal ? '(' + dollars.format(spent) + ' + ' + dollars.format(fees) + ') ÷ ' + outcomes.toLocaleString('en-AU')
+      : 'Enter the spend and result count above.';
   }
-  cost.addEventListener('input', calculateUnitCost);
-  count.addEventListener('input', calculateUnitCost);
+  for (const control of [cost,count,fee]) control.addEventListener('input', calculateUnitCost);
   calculateUnitCost();
   document.querySelector('.unit-fields').hidden = false;
 })();
@@ -368,7 +389,9 @@
   const result = card.querySelector('#estimate');
   const note = card.querySelector('#estimate-note');
   const original = note.textContent;
-  const money = new Intl.NumberFormat('en-AU', {style:'currency',currency:'AUD', minimumFractionDigits:0,maximumFractionDigits:2});
+  const whole = new Intl.NumberFormat('en-AU', {style:'currency',currency:'AUD',maximumFractionDigits:0});
+  const decimals = new Intl.NumberFormat('en-AU', {style:'currency',currency:'AUD'});
+  const money = {format:amount => Number.isInteger(amount) ? whole.format(amount) : decimals.format(amount)};
   function calculate() {
     let message = '';
     for (const input of inputs) {
@@ -381,7 +404,13 @@
     const [sale, margin, rate] = inputs.map(el => el.valueAsNumber);
     const value = message ? '—' : money.format(sale * margin * rate / 10000);
     if (result.value !== value) result.value = value;
-    note.textContent = message || original;
+    const equation = card.querySelector('#estimate-equation');
+    const sample = inputs.every(el => el.value === el.defaultValue);
+    card.querySelector('.maths-top .kicker').textContent = sample ? 'Example · AUD' : 'Your figures · AUD';
+    equation.textContent = message ? '' : money.format(sale) + ' × ' + margin + '% × ' + rate + '% = ' + value;
+    note.textContent = message || (rate === 0 || margin === 0 || sale === 0
+      ? 'At these figures the work leaves nothing to cover advertising. Check each input before setting a budget.'
+      : original);
   }
   for (const input of inputs) {
     input.disabled = false;

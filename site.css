@@ -2752,3 +2752,27 @@ body:has(#assessment-dialog[open]) { overflow: hidden; }
 .decision-grid td>span{display:block;color:var(--violet);font-weight:640;margin-bottom:3px;font-size:14px}
 .decision-links .text-link{min-height:40px}
 }
+
+/* Keep the acceptance check with the part of the offer it qualifies. */
+.directory-context{max-width:72ch;color:var(--copy);line-height:1.6;margin:-5px 0 24px}
+.client-chapter .owner-check-note{font-size:16px;line-height:1.65;color:var(--copy);margin-bottom:12px}
+.handover-note{border-left:3px solid var(--accent);padding:5px 0 5px 19px;margin-top:26px;max-width:62ch}
+.handover-note strong{color:var(--violet);font-size:15px;font-weight:650}
+.handover-note p,.section-head .handover-note p{font-size:16px;line-height:1.6;margin:6px 0 0}
+.estimate-equation{font-size:16px;color:var(--violet);margin:0 0 10px;line-height:1.45;overflow-wrap:anywhere}
+.maths .total output{max-width:100%;overflow-wrap:anywhere}
+.all-cost{border-top:1px solid var(--line);margin-top:20px;padding-top:20px;min-width:0}
+.all-cost label{font-size:15px;line-height:1.5;display:block}
+.all-cost label span{display:inline-block;font-weight:450;color:var(--muted);font-size:14px;margin-left:4px}
+.all-cost input{margin-top:8px}
+.all-cost .small,.industry-example .outcome-panel #cost-help{margin:10px 0 0;font-size:14px;color:var(--copy);overflow-wrap:anywhere;line-height:1.55}
+.all-cost #combined-row{margin-top:17px}
+.all-cost output{font-variant-numeric:tabular-nums;font-size:24px;font-weight:720;color:var(--violet);overflow-wrap:anywhere}
+.outcome-panel :is(output,.small){max-width:100%;overflow-wrap:anywhere}
+.outcome-panel input[aria-invalid=true]{border-color:#ffb4c2}
+.work-inclusions h3 .profile-hop{color:var(--violet);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#956cdb}
+.work-inclusions h3 .profile-hop:hover{color:#fff}
+.work-inclusions h3 .profile-hop:focus-visible::after{outline:3px solid var(--accent);outline-offset:3px}
+.section-intro .owner-check-note{margin-block:18px 0;max-width:55ch;font-size:16px;line-height:1.6;color:var(--copy)}
+.profile-hop::before{content:"";display:inline-block;float:right;margin:6px 0 0 9px;width:13px;height:13px;background:currentColor;clip-path:polygon(22% 0,100% 0,100% 78%,86% 78%,86% 24%,10% 100%,0 90%,76% 14%,22% 14%)}
+.offer-cost .section-head h2+p{margin-top:18px}
